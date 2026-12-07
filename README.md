@@ -16,22 +16,7 @@ nv is a small macOS notes app in the spirit of [Notational Velocity](https://not
 
 ## Install
 
-Requirements: macOS 15 Sequoia or later, on Apple Silicon or Intel.
-
-1. Download `nv-<version>.zip` from [GitHub Releases](https://github.com/pfinette/nv/releases).
-2. Unzip it and move `nv.app` to `/Applications`.
-3. Open it once as described below.
-
-The app is not signed with an Apple Developer ID or notarized, so macOS blocks it the first time. On macOS 15 Sequoia and later, right-click → Open no longer bypasses this. Use one of these instead:
-
-- **System Settings.** Open the app once and dismiss the warning. Go to System Settings → Privacy & Security, scroll to the Security section, and click **Open Anyway** next to nv. Confirm with your password.
-- **Terminal.** Remove the quarantine flag that macOS added when you downloaded the zip:
-
-  ```sh
-  xattr -dr com.apple.quarantine /Applications/nv.app
-  ```
-
-Either step is needed only once. Building from source avoids it entirely.
+nv is build-only. There is no download, so you build it on your own Mac as [Build](#build) describes. It needs macOS 15 Sequoia or later, on Apple Silicon or Intel. A copy you build yourself opens without a Gatekeeper warning.
 
 ## Setup
 
@@ -54,9 +39,10 @@ macOS asks once whether nv may read it. Choose Always Allow. Without a key every
 Requires Xcode or the Command Line Tools with Swift 6.
 
 ```sh
+git clone https://github.com/pfinette/nv.git
+cd nv
 ./install.sh              # builds a universal app and installs it
 ./install.sh --build-only # stops at .build/bundle.noindex/nv.app
-./install.sh --zip        # writes .build/nv-<version>.zip for a release
 swift test                # search, frontmatter, styling and rename tests
 ```
 
