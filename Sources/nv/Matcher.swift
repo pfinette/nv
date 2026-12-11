@@ -11,15 +11,20 @@ struct Hit: Identifiable {
 }
 
 // Search. Every word of the query must match. A word matches the title fuzzily, scored the way
-// fzf scores, or else the text at the start of a word. `#tag` words filter by tag prefix.
+// fzf scores, or else the text at the start of a word. `#tag` words filter by tag prefix, and
+// `#untagged` keeps the notes without tags.
 // Title matches rank first by score; text matches follow, newest first.
 
 enum Matcher {
+    static let untagged = "untagged"
+
     static func search(_ query: String, in notes: [Note]) -> [Hit] {
         let parts = query.split(whereSeparator: \.isWhitespace).map(String.init)
         let tags = parts.filter { $0.hasPrefix("#") }.map { Frontmatter.normalize($0) }.filter { !$0.isEmpty }
         let words = parts.filter { !$0.hasPrefix("#") }.map(fold)
-        let pool = notes.filter { n in tags.allSatisfy { t in n.tags.contains { $0.hasPrefix(t) } } }
+        let pool = notes.filter { n in
+            tags.allSatisfy { t in t == untagged ? n.tags.isEmpty : n.tags.contains { $0.hasPrefix(t) } }
+        }
 
         guard !words.isEmpty else {
             return pool.sorted { $0.modified > $1.modified }

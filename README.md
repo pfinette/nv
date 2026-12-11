@@ -10,7 +10,7 @@ nv is a small macOS notes app in the spirit of [Notational Velocity](https://not
 - **Keyboard first.** ↑ ↓ move through results. Esc goes from the note back to the search field, and clears it there. ⌥Space shows or hides nv from anywhere.
 - **Plain files.** The filename is the title. nv reads `.md` and `.txt` files in the folder and its subfolders, saves as you type, and picks up changes that other apps, scripts or sync make.
 - **Markdown.** Headings, bold, italic, inline code, links, lists, quotes and tables are styled as you write. ⌘B, ⌘I and ⌘K wrap the selection, and ⌘-click opens a link.
-- **Tags.** Tags live in the file's frontmatter as `tags: [a, b]`. The editor hides the frontmatter. The footer shows the note's tags, and you click there to edit them. `#tag` in the search field filters by tag, and so does the tag panel (⌥⌘S).
+- **Tags.** Tags live in the file's frontmatter as `tags: [a, b]`. The editor hides the frontmatter. The footer shows the note's tags, and you click there to edit them. `#tag` in the search field filters by tag, and so does the tag panel (⌥⌘S). ⌘U lists the notes without tags (`#untagged`), such as files copied into the folder, and ⌘T jumps to the tag field.
 - **Rename and trash.** ⌘R renames the note's file and its `# Title` line. ⇧⌘⌫ moves the note to the Trash.
 - **Claude tagging (optional).** Note ▸ Tag Untagged Notes… (⇧⌘T) has Claude tag every note without tags, picking from the tags you already use. A note you edit gets tagged when you leave it. Notes tagged `private` are never sent.
 

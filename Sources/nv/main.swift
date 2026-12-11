@@ -118,6 +118,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sender.title = Store.shared.showTags ? "Hide Tags" : "Show Tags"
     }
 
+    @objc private func editTags(_ sender: Any?) {
+        guard Store.shared.current != nil else { return }
+        Store.shared.focusTags += 1
+    }
+
+    @objc private func showUntagged(_ sender: Any?) {
+        summon()
+        Store.shared.showUntagged()
+    }
+
     @objc private func tagAll(_ sender: Any?) {
         Task { await Tagger.tagAll() }
     }
@@ -136,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         note.addItem(item("Search", #selector(search(_:)), "l"))
         note.addItem(item("Rename…", #selector(rename(_:)), "r"))
         note.addItem(.separator())
+        note.addItem(item("Edit Tags", #selector(editTags(_:)), "t"))
         note.addItem(item("Tag Untagged Notes…", #selector(tagAll(_:)), "t", [.command, .shift]))
         note.addItem(.separator())
         note.addItem(item("Move to Trash", #selector(trash(_:)), "\u{8}", [.command, .shift]))
@@ -162,6 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let view = NSMenu(title: "View")
         view.addItem(item(Store.shared.showTags ? "Hide Tags" : "Show Tags", #selector(toggleTags(_:)), "s", [.command, .option]))
+        view.addItem(item("Untagged Notes", #selector(showUntagged(_:)), "u"))
         main.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = view
 
         let windows = NSMenu(title: "Window")

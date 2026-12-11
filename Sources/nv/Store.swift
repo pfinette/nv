@@ -33,6 +33,7 @@ final class Store {
     /// Bumped to move focus. The views watch them.
     var focusSearch = 0
     var focusEditor = (tick: 0, atEnd: false)
+    var focusTags = 0
 
     /// Edited and not yet written.
     private var dirty: Set<URL> = []
@@ -44,6 +45,14 @@ final class Store {
     private var stream: FSEventStreamRef?
 
     var current: Note? { selected.flatMap { url in notes.first { $0.url == url } } }
+
+    var untaggedCount: Int { notes.count { $0.tags.isEmpty } }
+
+    /// Lists the notes without tags, so files dropped into the folder can be tagged.
+    func showUntagged() {
+        query = "#\(Matcher.untagged) "
+        focusSearch += 1
+    }
 
     var tagCounts: [(tag: String, count: Int)] {
         Dictionary(notes.flatMap(\.tags).map { ($0, 1) }, uniquingKeysWith: +)

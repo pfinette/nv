@@ -65,6 +65,9 @@ struct SidePanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     row("All notes", store.notes.count, on: activeTags.isEmpty) { setTag(nil) }
+                    if store.untaggedCount > 0 {
+                        row("Untagged", store.untaggedCount, on: activeTags == [Matcher.untagged]) { store.showUntagged() }
+                    }
                     ForEach(store.tagCounts, id: \.tag) { t in
                         row(t.tag, t.count, on: activeTags.contains(t.tag)) { setTag(t.tag) }
                     }
@@ -208,7 +211,7 @@ struct Footer: View {
 
 // MARK: Tag field
 
-/// The open note's tags as `#words`. Return or leaving the field writes them to the frontmatter.
+/// The open note's tags as `#words`. Return or leaving the field writes them to the frontmatter. ⌘T focuses it.
 struct TagField: View {
     let note: Note
     @State private var text = ""
@@ -223,6 +226,7 @@ struct TagField: View {
             .onSubmit { commit(); Store.shared.focusEditor.tick += 1 }
             .onChange(of: focused) { _, now in if !now { commit() } }
             .onChange(of: note.tags, initial: true) { if !focused { text = shown } }
+            .onChange(of: Store.shared.focusTags) { focused = true }
     }
 
     private var shown: String { note.tags.map { "#" + $0 }.joined(separator: " ") }

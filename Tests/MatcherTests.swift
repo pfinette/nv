@@ -82,6 +82,8 @@ final class MatcherTests: XCTestCase {
         XCTAssertEqual(Matcher.search("#clim", in: notes + [tagged]).map(\.note.title), ["Kelso"])
         XCTAssertEqual(Matcher.search("#colorado ridge", in: notes + [tagged]).map(\.note.title), ["Kelso"])
         XCTAssertTrue(Matcher.search("#travel", in: notes + [tagged]).isEmpty)
+        XCTAssertEqual(Matcher.search("#untagged", in: notes + [tagged]).count, notes.count)
+        XCTAssertEqual(top("#untagged clm gear"), ["Climbing Gear & Kit"])
     }
 }
 
