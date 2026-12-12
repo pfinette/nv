@@ -51,7 +51,7 @@ struct RootView: View {
 
 // MARK: Side panel
 
-/// Untagged is the one pile to empty, so it is in ink and shows only while it holds something or is open.
+/// Untagged is the one pile to empty. It has a dot in the margin while it holds something, and shows only then or while open.
 /// It comes last, so no other row moves, and stays in view when the tags have to scroll.
 struct SidePanel: View {
     let store = Store.shared
@@ -103,9 +103,15 @@ struct SidePanel: View {
     private func row(_ title: String, on: Bool, needsSorting: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.sans(15, on ? .bold : .regular))
-                .foregroundStyle(Color(on || needsSorting ? Theme.ink : Theme.soft)).lineLimit(1)
+                .foregroundStyle(Color(on ? Theme.ink : Theme.soft)).lineLimit(1)
                 .padding(.leading, 24).padding(.trailing, 8)
                 .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
+                .overlay(alignment: .leading) {
+                    if needsSorting {
+                        // Akkurat's capitals center half a point above the row's middle.
+                        Circle().fill(Color(Theme.ink)).frame(width: 6, height: 6).padding(.leading, 11).offset(y: Theme.akkurat ? -0.5 : 0)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(RowStyle())
@@ -120,7 +126,7 @@ struct SidePanel: View {
 
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(focused ? Color(Theme.soft) : .clear, lineWidth: 1).padding(.horizontal, 12))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(focused ? Color(Theme.soft) : .clear, lineWidth: 1).padding(.horizontal, 6))
                 .opacity(configuration.isPressed ? 0.6 : 1)
         }
     }
