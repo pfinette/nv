@@ -16,12 +16,21 @@ final class TextView: NSTextView {
     /// Held here because NSTextStorage keeps its delegate weakly.
     var styler: MarkdownStyler?
 
-    /// The widest the text column grows, 72 characters of 14 pt OpenMono after the gutter.
-    static let measure: CGFloat = 640
+    static let font = Theme.mono(14)
+    static let inset = NSSize(width: 24, height: 14)
+    /// AppKit's own margin on each side of a line.
+    private static let padding: CGFloat = 5
+    /// Where the text starts, so the tags below line up with it.
+    static let leading = inset.width + padding + MarkdownStyler.gutter
+    /// The widest the text column grows, 64 characters after the gutter.
+    static let measure = ceil(2 * padding + MarkdownStyler.gutter + 64 * ("0" as NSString).size(withAttributes: [.font: font]).width)
+
+    /// AppKit moves the text sideways when the column is wider than the view allows. Keep it over its tags.
+    override var textContainerOrigin: NSPoint { NSPoint(x: Self.inset.width, y: Self.inset.height) }
 
     override func setFrameSize(_ size: NSSize) {
         super.setFrameSize(size)
-        textContainer?.containerSize = NSSize(width: max(0, min(size.width - 2 * textContainerInset.width, Self.measure)), height: .greatestFiniteMagnitude)
+        textContainer?.containerSize = NSSize(width: max(0, min(size.width - textContainerInset.width - 8, Self.measure)), height: .greatestFiniteMagnitude)
     }
 
     override func keyDown(with event: NSEvent) {
@@ -194,7 +203,7 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
     }
 
     var base: [NSAttributedString.Key: Any] {
-        [.font: baseFont, .foregroundColor: Theme.screenText, .paragraphStyle: paragraph()]
+        [.font: baseFont, .foregroundColor: Theme.ink, .paragraphStyle: paragraph()]
     }
 
     /// The body paragraph style, adjusted by `change`.
@@ -233,7 +242,7 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
         }
         s.setAttributes(base, range: reset)
 
-        let dim: (NSRange) -> Void = { s.addAttribute(.foregroundColor, value: Theme.screenDim, range: $0) }
+        let dim: (NSRange) -> Void = { s.addAttribute(.foregroundColor, value: Theme.soft, range: $0) }
         let claimed = NSMutableIndexSet()
         let free: (NSRange) -> Bool = { !claimed.intersects(in: $0) }
 
@@ -257,7 +266,7 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
                 $0.lineSpacing = size * 0.2
                 $0.paragraphSpacingBefore = size * 0.55
             }], range: line)
-            s.addAttributes([.font: markFont, .foregroundColor: Theme.screenFaint], range: m.range)
+            s.addAttributes([.font: markFont, .foregroundColor: Theme.soft], range: m.range)
             // A blank line after a heading shrinks, so the heading binds to what follows.
             let next = NSMaxRange(line)
             if next < NSMaxRange(area), ns.character(at: next) == 10 {
@@ -275,7 +284,7 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
 
         // Inline marks. Code claims its range first so nothing styles inside it.
         for m in Self.code.matches(in: text, range: area) where free(m.range) {
-            s.addAttributes([.backgroundColor: Theme.unlit], range: m.range)
+            s.addAttributes([.backgroundColor: Theme.quiet], range: m.range)
             dim(NSRange(location: m.range.location, length: 1))
             dim(NSRange(location: NSMaxRange(m.range) - 1, length: 1))
             claimed.add(in: m.range)
@@ -283,9 +292,9 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
         for m in Self.link.matches(in: text, range: area) where free(m.range) {
             let label = m.range(at: 1)
             dim(m.range)
-            s.addAttribute(.foregroundColor, value: Theme.screenText, range: label)
+            s.addAttribute(.foregroundColor, value: Theme.ink, range: label)
             if let url = URL(string: ns.substring(with: m.range(at: 2))) {
-                s.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: Theme.screenDim, .linkURL: url], range: label)
+                s.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: Theme.soft, .linkURL: url], range: label)
             }
             claimed.add(in: m.range)
         }
@@ -304,7 +313,7 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
         // Bare URLs and emails get a dotted underline.
         for m in Self.detector?.matches(in: text, range: area) ?? [] where free(m.range) {
             guard let url = m.url else { continue }
-            s.addAttributes([.underlineStyle: NSUnderlineStyle.single.union(.patternDot).rawValue, .underlineColor: Theme.screenDim, .linkURL: url], range: m.range)
+            s.addAttributes([.underlineStyle: NSUnderlineStyle.single.union(.patternDot).rawValue, .underlineColor: Theme.soft, .linkURL: url], range: m.range)
         }
 
         // Resetting attributes drops the fallback fonts AppKit chose, so emoji vanish until it picks them again.
@@ -312,6 +321,12 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
         let tv = textView
         MainActor.assumeIsolated { tv?.needsDisplay = true }
     }
+}
+
+/// A scroll bar without the system's white track.
+private final class Scroller: NSScroller {
+    override class var isCompatibleWithOverlayScrollers: Bool { true }
+    override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {}
 }
 
 // MARK: SwiftUI wrapper
@@ -324,12 +339,12 @@ struct NoteEditor: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let font = Theme.mono(14)
+        let font = TextView.font
         let tv = TextView(usingTextLayoutManager: false)
         tv.isRichText = false
         tv.allowsUndo = true
         tv.drawsBackground = false
-        tv.textContainerInset = NSSize(width: 16, height: 26)
+        tv.textContainerInset = TextView.inset
         tv.textContainer?.widthTracksTextView = false
         tv.isVerticallyResizable = true
         tv.isHorizontallyResizable = false
@@ -339,7 +354,7 @@ struct NoteEditor: NSViewRepresentable {
         tv.isAutomaticDashSubstitutionEnabled = false
         tv.isAutomaticLinkDetectionEnabled = false
         tv.isContinuousSpellCheckingEnabled = true
-        tv.insertionPointColor = Theme.screenText
+        tv.insertionPointColor = Theme.ink
         tv.font = font
         let styler = MarkdownStyler(baseFont: font)
         styler.textView = tv
@@ -356,6 +371,8 @@ struct NoteEditor: NSViewRepresentable {
 
         let scroll = NSScrollView()
         scroll.drawsBackground = false
+        scroll.verticalScroller = Scroller()
+        scroll.verticalScroller?.alphaValue = 0.5
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = tv

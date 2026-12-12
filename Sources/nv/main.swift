@@ -6,7 +6,7 @@ import SwiftUI
 // match or create a note with that title. ⌥Space brings nv up from anywhere.
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var window: NSWindow!
     private var hotKey: EventHotKeyRef?
 
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = "nv"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = Theme.screen
+        window.backgroundColor = Theme.body
         window.contentMinSize = NSSize(width: 760, height: 420)
         window.isReleasedWhenClosed = false
         window.collectionBehavior = .moveToActiveSpace
@@ -88,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func newNote(_ sender: Any?) {
         summon()
-        Store.shared.create(Store.shared.query)
+        Store.shared.newNote()
     }
 
     @objc private func search(_ sender: Any?) {
@@ -113,9 +113,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Store.shared.trashSelected()
     }
 
-    @objc private func toggleTags(_ sender: NSMenuItem) {
+    @objc private func toggleTags(_ sender: Any?) {
         Store.shared.showTags.toggle()
-        sender.title = Store.shared.showTags ? "Hide Tags" : "Show Tags"
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleTags(_:)) { item.title = Store.shared.showTags ? "Hide Tags" : "Show Tags" }
+        return true
     }
 
     @objc private func editTags(_ sender: Any?) {
@@ -172,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         main.addItem(withTitle: "Format", action: nil, keyEquivalent: "").submenu = format
 
         let view = NSMenu(title: "View")
-        view.addItem(item(Store.shared.showTags ? "Hide Tags" : "Show Tags", #selector(toggleTags(_:)), "s", [.command, .option]))
+        view.addItem(item("Show Tags", #selector(toggleTags(_:)), "s", [.command, .option]))
         view.addItem(item("Untagged Notes", #selector(showUntagged(_:)), "u"))
         main.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = view
 

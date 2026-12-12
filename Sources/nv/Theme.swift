@@ -1,39 +1,39 @@
 import AppKit
 import SwiftUI
 
-// Paper in light mode, graphite in dark mode.
+// hardware-ui quiet form, after Dodo. One typeface and warm greys around the note.
 // The one signal is the highlighter on matched letters.
 
 enum Theme {
-    static let panel = dyn(0xEFEEE9, 0x1F2023)
-    static let panelEdge = dyn(0xE3E2DC, 0x2C2E32)
-    static let dimLabel = dyn(0x5C5953, 0x9A978F)
-    static let screen = dyn(0xF8F8F5, 0x252629)
-    static let screenText = dyn(0x1C1C1B, 0xECEAE4)
-    static let screenDim = dyn(0x66645F, 0xA3A4A8)
-    static let screenFaint = dyn(0x7A7872, 0x8A8C92)
-    static let unlit = dyn(0xE6E5E0, 0x3B3D42)
-    static let rowLine = dyn(0xECEBE6, 0x323439)
-    static let rowSel = dyn(0xEEEDE8, 0x34363B)
-    static let rowHi = dyn(0xE6E5DF, 0x3C3F44)
-    static let alarm = dyn(0xB5342B, 0xFF6B5B)
+    static let body = dyn(0xF3F3F1, 0x2E2E2C)
+    /// The tag panel, one step darker than the body.
+    static let side = dyn(0xEBEBE7, 0x272725)
+    static let ink = dyn(0x222220, 0xDEDDD7)
+    static let soft = dyn(0x62625E, 0xA6A59E)
+    /// The selected note.
+    static let sel = dyn(0xE7E7E3, 0x393936)
+    /// Buttons.
+    static let key = dyn(0xFFFFFF, 0x3E3E3B)
+    static let edge = dyn(0xDDDDD9, 0x4A4A46)
+    /// Behind inline code.
+    static let quiet = dyn(0xE2E2DD, 0x444441)
 
     /// Highlighter yellow behind matched letters. Text on it stays ink.
     static let highlight = dyn(0xFFE45C, 0x6E6114)
 
-    static func din(_ size: CGFloat) -> NSFont {
-        NSFont(name: "DINAlternate-Bold", size: size) ?? .systemFont(ofSize: size, weight: .semibold)
+    /// Akkurat is a paid font, so the repo can't carry it. Macs without it get the system font.
+    static let akkurat = ["Akkurat-Regular", "Akkurat-Bold"].allSatisfy { NSFont(name: $0, size: 12) != nil }
+
+    /// For everything around the notes.
+    static func sans(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
+        (akkurat ? NSFont(name: weight == .regular ? "Akkurat-Regular" : "Akkurat-Bold", size: size) : nil)
+            ?? .monospacedDigitSystemFont(ofSize: size, weight: weight)
     }
 
     /// OpenMono from the app bundle, by PostScript name so the condensed widths never get picked.
     static func mono(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
-        let face = weight >= .bold ? "Bold" : weight >= .semibold ? "SemiBold" : weight >= .medium ? "Medium" : "Regular"
+        let face = weight >= .bold ? "Bold" : weight >= .semibold ? "SemiBold" : "Regular"
         return NSFont(name: "OpenMono-" + face, size: size) ?? .monospacedSystemFont(ofSize: size, weight: weight)
-    }
-
-    /// The system font, for everything around the notes.
-    static func sans(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
-        .systemFont(ofSize: size, weight: weight)
     }
 
     private static func dyn(_ light: UInt32, _ dark: UInt32) -> NSColor {
@@ -49,8 +49,23 @@ extension Color {
     init(_ ns: NSColor) { self.init(nsColor: ns) }
 }
 
-extension Font {
-    static func din(_ size: CGFloat) -> Font { Font(Theme.din(size)) }
-    static func mono(_ size: CGFloat) -> Font { Font(Theme.mono(size)) }
-    static func sans(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> Font { Font(Theme.sans(size, weight)) }
+/// Akkurat sits high in its line box, so `drop` lowers it to center its capitals.
+struct Sans {
+    let font: Font, drop: CGFloat
+
+    static func sans(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> Sans {
+        Sans(font: Font(Theme.sans(size, weight)), drop: Theme.akkurat ? size * 0.2 : 0)
+    }
+}
+
+extension Text {
+    func font(_ s: Sans) -> Text { s.drop == 0 ? font(s.font) : font(s.font).baselineOffset(-s.drop) }
+
+    func ink(_ size: CGFloat = 13) -> Text { font(.sans(size)).foregroundStyle(Color(Theme.ink)) }
+    func soft(_ size: CGFloat = 13) -> Text { font(.sans(size)).foregroundStyle(Color(Theme.soft)) }
+}
+
+extension View {
+    /// For fields, which ignore a baseline offset.
+    func font(_ s: Sans) -> some View { font(s.font).offset(y: s.drop / 2) }
 }

@@ -204,3 +204,19 @@ final class StylerTests: XCTestCase {
         }
     }
 }
+
+final class RowDateTests: XCTestCase {
+    @MainActor func testDatesReadAsWords() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = Locale(identifier: "en_GB")
+        cal.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+        let at = { (y: Int, m: Int, d: Int, h: Int) in cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))! }
+        let now = at(2026, 12, 12, 8)
+        let when = { ResultRow.when($0, now: now, calendar: cal) }
+        XCTAssertEqual(when(at(2026, 12, 12, 7)), "07:00")
+        XCTAssertEqual(when(at(2026, 12, 11, 23)), "Yesterday", "nine hours ago, but not today")
+        XCTAssertEqual(when(at(2026, 12, 6, 12)), "Sun")
+        XCTAssertEqual(when(at(2026, 12, 5, 12)), "5 Dec", "a week back, the weekday would repeat")
+        XCTAssertEqual(when(at(2025, 12, 20, 12)), "Dec 2025")
+    }
+}

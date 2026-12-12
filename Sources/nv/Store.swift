@@ -54,11 +54,7 @@ final class Store {
         focusSearch += 1
     }
 
-    var tagCounts: [(tag: String, count: Int)] {
-        Dictionary(notes.flatMap(\.tags).map { ($0, 1) }, uniquingKeysWith: +)
-            .map { (tag: $0.key, count: $0.value) }
-            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag < $1.tag }
-    }
+    var tags: [String] { Set(notes.flatMap(\.tags)).sorted() }
 
     func start() {
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -154,6 +150,12 @@ final class Store {
             }
         }
         refresh()
+    }
+
+    /// Creates a note from the search field, which gets the caret when it's empty.
+    func newNote() {
+        focusSearch += 1
+        create(query)
     }
 
     /// Opens the note titled `title`, creating it first if it doesn't exist. `#tag` words are left out.

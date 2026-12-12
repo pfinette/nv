@@ -1,83 +1,79 @@
 import AppKit
 import SwiftUI
 
-// An optional tag panel, then the screen: search field on top, results and editor side by side,
-// tags and status at the bottom.
+// An optional tag panel, then the search field with the results and the note under it.
+// The note has its tags and the status below it.
 
 struct RootView: View {
     let store = Store.shared
 
     var body: some View {
         HStack(spacing: 0) {
-            if store.showTags {
-                SidePanel()
-                    .frame(width: 184)
-                Color(Theme.panelEdge).frame(width: 1)
-            }
+            if store.showTags { SidePanel().frame(width: 184) }
             VStack(spacing: 0) {
-                HStack(spacing: 14) {
-                    SearchField(text: Bindable(store).query, focusTick: store.focusSearch)
-                    Text(count).font(.mono(11.5)).foregroundStyle(Color(Theme.screenDim))
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    SearchField(text: Bindable(store).query, focusTick: store.focusSearch).offset(y: Theme.akkurat ? 2.6 : 0)
+                    if !store.query.isEmpty { Text("\(store.hits.count) of \(store.notes.count)").soft() }
                 }
-                // Without the panel, the field starts clear of the traffic lights.
-                .padding(.leading, store.showTags ? 22 : 84).padding(.trailing, 22)
-                .frame(height: 64)
-                Color(Theme.rowLine).frame(height: 1)
+                .padding(EdgeInsets(top: 38, leading: 24, bottom: 0, trailing: 36))
+                .frame(height: 84, alignment: .top)
                 HStack(spacing: 0) {
-                    ResultList()
-                        .frame(width: 300)
-                    Color(Theme.rowLine).frame(width: 1)
-                    if let note = store.current {
-                        NoteEditor(note: note, focus: store.focusEditor)
-                    } else {
-                        Text(newTitle.isEmpty ? "No notes" : "↩ creates “\(newTitle)”")
-                            .font(.sans(14)).foregroundStyle(Color(Theme.screenFaint))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The list runs to the bottom of the window.
+                    ResultList().frame(width: 292)
+                    VStack(spacing: 0) {
+                        if let note = store.current {
+                            NoteEditor(note: note, focus: store.focusEditor)
+                        } else {
+                            empty
+                        }
+                        Footer()
                     }
                 }
-                Color(Theme.rowLine).frame(height: 1)
-                Footer()
-                    .frame(height: 40)
             }
-            .background(Color(Theme.screen))
+            .background(Color(Theme.body))
         }
         .ignoresSafeArea()
+    }
+
+    private var empty: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(newTitle.isEmpty ? "No notes" : "↩ creates “\(newTitle)”").ink(15).lineLimit(2)
+            if !newTitle.isEmpty { Text("No note matches.").soft() }
+        }
+        .padding(.leading, TextView.leading).padding(.trailing, 36).padding(.top, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var newTitle: String {
         store.query.split(separator: " ").filter { !$0.hasPrefix("#") }.joined(separator: " ")
     }
-
-    private var count: String {
-        store.query.isEmpty ? "\(store.notes.count)" : "\(store.hits.count) of \(store.notes.count)"
-    }
 }
 
 // MARK: Side panel
 
+/// Only Untagged shows a count, since that is the one pile to empty.
 struct SidePanel: View {
     let store = Store.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("TAGS").font(.din(10.5)).tracking(1.3).foregroundStyle(Color(Theme.dimLabel))
-                .padding(.horizontal, 16).padding(.bottom, 6)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    row("All notes", store.notes.count, on: activeTags.isEmpty) { setTag(nil) }
-                    if store.untaggedCount > 0 {
-                        row("Untagged", store.untaggedCount, on: activeTags == [Matcher.untagged]) { store.showUntagged() }
-                    }
-                    ForEach(store.tagCounts, id: \.tag) { t in
-                        row(t.tag, t.count, on: activeTags.contains(t.tag)) { setTag(t.tag) }
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                row("All notes", on: activeTags.isEmpty) { setTag(nil) }
+                if store.untaggedCount > 0 {
+                    row("Untagged", store.untaggedCount, on: activeTags == [Matcher.untagged]) { store.showUntagged() }.help("⌘U")
+                }
+                Color.clear.frame(height: 20)
+                ForEach(store.tags, id: \.self) { tag in
+                    row(tag, on: activeTags.contains(tag)) { setTag(tag) }
                 }
             }
-            .scrollIndicators(.never)
+            .padding(.bottom, 24)
         }
-        .padding(.top, 52)
+        .scrollIndicators(.never)
+        // Puts the first row on the search field's baseline.
+        .padding(.top, 47)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(Theme.panel))
+        .background(Color(Theme.side))
     }
 
     private var activeTags: [String] {
@@ -89,19 +85,30 @@ struct SidePanel: View {
         store.focusSearch += 1
     }
 
-    private func row(_ title: String, _ n: Int, on: Bool, action: @escaping () -> Void) -> some View {
+    private func row(_ title: String, _ n: Int? = nil, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
-                Text(title).font(.sans(13, on ? .semibold : .regular)).lineLimit(1)
-                Spacer()
-                Text("\(n)").font(.mono(10.5)).foregroundStyle(Color(Theme.screenFaint))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title).font(.sans(15, on ? .bold : .regular)).foregroundStyle(Color(on ? Theme.ink : Theme.soft)).lineLimit(1)
+                if let n { Text("\(n)").soft(12) }
             }
-            .foregroundStyle(Color(Theme.screenText))
-            .padding(.horizontal, 16).padding(.vertical, 3)
-            .background(on ? Color(Theme.rowHi) : .clear)
+            .padding(.leading, 24).padding(.trailing, 8)
+            .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowStyle())
+        .focusEffectDisabled()
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Draws a hairline when Tab reaches the row, in place of the system's blue ring.
+    private struct RowStyle: ButtonStyle {
+        @Environment(\.isFocused) private var focused
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(focused ? Color(Theme.soft) : .clear, lineWidth: 1).padding(.horizontal, 12))
+                .opacity(configuration.isPressed ? 0.6 : 1)
+        }
     }
 }
 
@@ -117,10 +124,9 @@ struct ResultList: View {
                     let firstText = store.hits.firstIndex { !$0.inTitle }
                     ForEach(Array(store.hits.enumerated()), id: \.element.id) { i, hit in
                         if i == firstText {
-                            Text("In the text")
-                                .font(.sans(11.5)).foregroundStyle(Color(Theme.screenFaint))
+                            Text("In the text").soft(12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 4)
+                                .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 6)
                         }
                         ResultRow(hit: hit, selected: hit.id == store.selected)
                             .id(hit.id)
@@ -130,7 +136,9 @@ struct ResultList: View {
                             }
                     }
                 }
+                .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
             }
+            .scrollIndicators(.never)
             .onChange(of: store.selected) { _, url in
                 if let url { proxy.scrollTo(url) }
             }
@@ -143,48 +151,51 @@ struct ResultRow: View {
     let selected: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        // The row moves as one, since the highlight wouldn't follow a baseline offset on the letters.
+        let title = Sans.sans(15), small = Sans.sans(12)
+        VStack(alignment: .leading, spacing: Theme.akkurat ? 4 : 1) {
             HStack(alignment: .firstTextBaseline) {
-                Text(marked(hit.note.title, hit.titleHits)).font(.sans(14)).lineLimit(1)
+                Text(marked(hit.note.title, hit.titleHits)).font(title.font).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(age(hit.note.modified)).font(.mono(11)).foregroundStyle(Color(Theme.screenDim))
+                Text(Self.when(hit.note.modified)).font(small.font).foregroundStyle(Color(Theme.soft)).fixedSize()
             }
             if let s = hit.snippet {
-                Text(marked(s.text, s.hits)).font(.sans(12)).foregroundStyle(Color(Theme.screenDim)).lineLimit(1)
+                Text(marked(s.text, s.hits)).font(small.font).foregroundStyle(Color(Theme.soft)).lineLimit(1)
             } else if !hit.note.tags.isEmpty {
-                Text(hit.note.tags.map { "#" + $0 }.joined(separator: "  ")).font(.sans(12))
-                    .foregroundStyle(Color(Theme.screenDim)).lineLimit(1)
+                Text(hit.note.tags.joined(separator: ", ")).font(small.font).foregroundStyle(Color(Theme.soft)).lineLimit(1)
             }
         }
-        .foregroundStyle(Color(Theme.screenText))
-        .padding(.leading, 22).padding(.trailing, 18).padding(.vertical, 9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Color(Theme.rowSel) : .clear)
-        .overlay(alignment: .leading) { if selected { Color(Theme.screenText).frame(width: 3) } }
-        .overlay(alignment: .bottom) { Color(Theme.rowLine).frame(height: 1) }
+        .foregroundStyle(Color(Theme.ink))
+        .offset(y: small.drop / 2)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color(Theme.sel) : .clear))
         .contentShape(Rectangle())
     }
 
-    /// `s` with the letters at `hits` on highlighter yellow.
+    /// `s` with the letters at `hits` in ink on highlighter yellow.
     private func marked(_ s: String, _ hits: [Int]) -> AttributedString {
         var a = AttributedString(s)
         let chars = a.characters
         for h in hits where h < chars.count {
-            let i = chars.index(chars.startIndex, offsetBy: h)
-            a[i..<chars.index(after: i)].backgroundColor = Color(Theme.highlight)
+            let i = chars.index(chars.startIndex, offsetBy: h), r = i..<chars.index(after: i)
+            a[r].backgroundColor = Color(Theme.highlight)
+            a[r].foregroundColor = Color(Theme.ink)
         }
         return a
     }
 
-    private func age(_ d: Date) -> String {
-        let s = max(0, Date().timeIntervalSince(d))
-        switch s {
-        case ..<3600: return "\(Int(s / 60))m"
-        case ..<86400: return "\(Int(s / 3600))h"
-        case ..<(86400 * 14): return "\(Int(s / 86400))d"
-        case ..<(86400 * 60): return "\(Int(s / 604800))w"
-        case ..<(86400 * 365): return "\(Int(s / 2_592_000))mo"
-        default: return "\(Int(s / 31_536_000))y"
+    /// The time today, then Yesterday, the weekday for a week, the date this year, and the month before that.
+    static func when(_ d: Date, now: Date = Date(), calendar cal: Calendar = .current) -> String {
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: now)).day ?? 0
+        let f = Date.FormatStyle(locale: cal.locale ?? .current, calendar: cal, timeZone: cal.timeZone)
+        switch days {
+        case ...0: return d.formatted(f.hour().minute())
+        case 1: return "Yesterday"
+        case ..<7: return d.formatted(f.weekday(.abbreviated))
+        default:
+            return cal.component(.year, from: d) == cal.component(.year, from: now)
+                ? d.formatted(f.month(.abbreviated).day()) : d.formatted(f.month(.abbreviated).year())
         }
     }
 }
@@ -195,41 +206,75 @@ struct Footer: View {
     let store = Store.shared
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 18) {
             if let note = store.current {
-                TagField(note: note).id(note.url)
+                TagField(note: note).id(note.url).frame(minWidth: 100)
+            } else {
+                Spacer()
             }
-            Spacer()
-            if let status = store.status {
-                Text(status).font(.sans(12.5)).foregroundStyle(Color(Theme.screenDim)).lineLimit(1)
+            if let status = store.status { Text(status).ink().lineLimit(1).help(status).layoutPriority(0.5) }
+            // A narrow window has no room for the buttons.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    KeyButton(title: "New", help: "Create a note with the words in the search field (⌘↩)") { store.newNote() }
+                    KeyButton(title: "Tags", help: "Show or hide the tags (⌥⌘S)") { store.showTags.toggle() }
+                }
+                Color.clear.frame(width: 0, height: 28)
             }
-            Text("⌘↩ NEW   ⌘L SEARCH   ESC BACK").font(.din(10.5)).tracking(1.2).foregroundStyle(Color(Theme.screenFaint))
+            .layoutPriority(1)
         }
-        .padding(.horizontal, 22)
+        .padding(EdgeInsets(top: 16, leading: TextView.leading, bottom: 24, trailing: 36))
+    }
+}
+
+private struct KeyButton: View {
+    let title: String, help: String
+    let action: () -> Void
+
+    var body: some View {
+        // Each button has a shortcut, so Tab skips it.
+        Button(action: action) { Text(title).ink() }.buttonStyle(Style()).focusable(false).help(help)
+    }
+
+    private struct Style: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color(Theme.key)))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(Theme.edge), lineWidth: 1))
+                .opacity(configuration.isPressed ? 0.6 : 1)
+                .contentShape(Rectangle())
+                .fixedSize()
+        }
     }
 }
 
 // MARK: Tag field
 
-/// The open note's tags as `#words`. Return or leaving the field writes them to the frontmatter. ⌘T focuses it.
+/// The open note's tags. Return or leaving the field writes them to the frontmatter. ⌘T focuses it.
 struct TagField: View {
     let note: Note
     @State private var text = ""
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("Add tags", text: $text)
+        TextField("Tags", text: $text, prompt: Text(""))
             .textFieldStyle(.plain)
-            .font(.mono(12))
-            .foregroundStyle(Color(Theme.screenDim))
+            .foregroundStyle(Color(focused ? Theme.ink : Theme.soft))
+            .tint(Color(Theme.ink))
+            .overlay(alignment: .leading) {
+                if text.isEmpty { Text("Add tags").foregroundStyle(Color(Theme.soft)).allowsHitTesting(false).accessibilityHidden(true) }
+            }
+            .font(.sans(13))
             .focused($focused)
             .onSubmit { commit(); Store.shared.focusEditor.tick += 1 }
             .onChange(of: focused) { _, now in if !now { commit() } }
-            .onChange(of: note.tags, initial: true) { if !focused { text = shown } }
+            .onChange(of: note.tags, initial: true) { if !focused { text = shown(note.tags) } }
             .onChange(of: Store.shared.focusTags) { focused = true }
     }
 
-    private var shown: String { note.tags.map { "#" + $0 }.joined(separator: " ") }
+    private func shown(_ tags: [String]) -> String { tags.joined(separator: ", ") }
 
     private func commit() {
         var seen = Set<String>()
@@ -237,7 +282,7 @@ struct TagField: View {
             .map { Frontmatter.normalize(String($0)) }
             .filter { !$0.isEmpty && seen.insert($0).inserted }
         if tags != note.tags { Store.shared.setTags(note.url, tags) }
-        text = tags.map { "#" + $0 }.joined(separator: " ")
+        text = shown(tags)
     }
 }
 
@@ -251,13 +296,14 @@ struct SearchField: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSTextField {
-        let f = NSTextField()
+        let f = Field()
         f.isBordered = false
         f.drawsBackground = false
         f.focusRingType = .none
-        f.font = Theme.sans(24, .medium)
-        f.textColor = Theme.screenText
-        f.placeholderString = "Search or create"
+        f.font = Theme.sans(26)
+        f.textColor = Theme.ink
+        // The system's own hint is too pale.
+        f.placeholderAttributedString = NSAttributedString(string: "Search or create", attributes: [.font: Theme.sans(26), .foregroundColor: Theme.soft])
         f.cell?.isScrollable = true
         f.cell?.wraps = false
         f.delegate = context.coordinator
@@ -273,6 +319,22 @@ struct SearchField: NSViewRepresentable {
                 f.window?.makeFirstResponder(f)
                 // Put the caret after the text instead of selecting it, so typing adds to a tag filter.
                 if let editor = f.currentEditor() { editor.selectedRange = NSRange(location: (f.stringValue as NSString).length, length: 0) }
+            }
+        }
+    }
+
+    /// Gives the field an ink caret. The system draws it in its accent color.
+    private final class Field: NSTextField {
+        override class var cellClass: AnyClass? {
+            get { Cell.self }
+            set {}
+        }
+
+        final class Cell: NSTextFieldCell {
+            override func setUpFieldEditorAttributes(_ text: NSText) -> NSText {
+                let editor = super.setUpFieldEditorAttributes(text)
+                (editor as? NSTextView)?.insertionPointColor = Theme.ink
+                return editor
             }
         }
     }

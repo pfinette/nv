@@ -9,7 +9,7 @@ SwiftUI and AppKit, no dependencies. See README.md for keys and setup.
 - `Sources/nv/Note.swift` — `Note` and `Frontmatter` (tags as `tags: [a, b]`)
 - `Sources/nv/Matcher.swift` — search: fzf-style fuzzy titles, word-start text matches, `#tag` filters, snippets
 - `Sources/nv/Editor.swift` — the NSTextView editor and its Markdown styler
-- `Sources/nv/Views.swift` — tag panel (⌥⌘S), search field, results, footer with the tag field
+- `Sources/nv/Views.swift` — tag panel (⌥⌘S), search field, results, footer with the tag field, status and buttons
 - `Sources/nv/Tagger.swift` — Claude tagging over the Messages API, Keychain key
 - `Theme.swift` — color and font tokens, plus the highlighter
 - `assets/fonts/` — the OpenMono faces nv uses, and their license
@@ -26,5 +26,6 @@ SwiftUI and AppKit, no dependencies. See README.md for keys and setup.
 - Highlighter yellow marks matched letters and nothing else.
 - Tagging sends note text to Anthropic. Notes tagged `private` are never sent, and the bulk command asks first. Keep both.
 - Test UI against a copy of the notes: `open .build/bundle.noindex/nv.app --args -folder /path/to/copy`. `NV_APPEARANCE=light|dark` pins the theme.
-- Note text is OpenMono, everything around it the system font, labels DIN Alternate. OpenMono ships in the app from `assets/fonts` (OFL). DIN comes with macOS.
+- Note text is OpenMono, 64 characters wide (`TextView.measure`). It ships in the app from `assets/fonts` (OFL).
+- Everything around the note follows the hardware-ui quiet form: Akkurat in sentence case, warm greys, space instead of lines. Akkurat is a paid font, so it never goes into the repo, and Macs without it get the system font. The tag panel and buttons copy Dodo's, so only Untagged has a count and every panel has a button that opens it.
 - The editor shows only the text after the frontmatter. `Note` splits head and body once, on read, so typed text never turns into frontmatter. Tags are edited in the footer.
