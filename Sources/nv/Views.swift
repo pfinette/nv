@@ -51,29 +51,44 @@ struct RootView: View {
 
 // MARK: Side panel
 
-/// Only Untagged shows a count, since that is the one pile to empty.
+/// Untagged is the one pile to empty, so it is in ink and shows only while it holds something or is open.
+/// It comes last, so no other row moves, and stays in view when the tags have to scroll.
 struct SidePanel: View {
     let store = Store.shared
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                row("All notes", on: activeTags.isEmpty) { setTag(nil) }
-                if store.untaggedCount > 0 {
-                    row("Untagged", store.untaggedCount, on: activeTags == [Matcher.untagged]) { store.showUntagged() }.help("⌘U")
-                }
-                Color.clear.frame(height: 20)
-                ForEach(store.tags, id: \.self) { tag in
-                    row(tag, on: activeTags.contains(tag)) { setTag(tag) }
-                }
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                tags
+                untagged
             }
-            .padding(.bottom, 24)
+            VStack(spacing: 0) {
+                ScrollView { tags }.scrollIndicators(.never)
+                untagged
+            }
         }
-        .scrollIndicators(.never)
+        .padding(.bottom, 24)
         // Puts the first row on the search field's baseline.
         .padding(.top, 47)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(Theme.side))
+    }
+
+    private var tags: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            row("All notes", on: activeTags.isEmpty) { setTag(nil) }
+            Color.clear.frame(height: 20)
+            ForEach(store.tags, id: \.self) { tag in
+                row(tag, on: activeTags.contains(tag)) { setTag(tag) }
+            }
+        }
+    }
+
+    @ViewBuilder private var untagged: some View {
+        let open = activeTags == [Matcher.untagged]
+        if store.hasUntagged || open {
+            row("Untagged", on: open, needsSorting: store.hasUntagged) { store.showUntagged() }.help("⌘U")
+        }
     }
 
     private var activeTags: [String] {
@@ -85,18 +100,17 @@ struct SidePanel: View {
         store.focusSearch += 1
     }
 
-    private func row(_ title: String, _ n: Int? = nil, on: Bool, action: @escaping () -> Void) -> some View {
+    private func row(_ title: String, on: Bool, needsSorting: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(title).font(.sans(15, on ? .bold : .regular)).foregroundStyle(Color(on ? Theme.ink : Theme.soft)).lineLimit(1)
-                if let n { Text("\(n)").soft(12) }
-            }
-            .padding(.leading, 24).padding(.trailing, 8)
-            .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
-            .contentShape(Rectangle())
+            Text(title).font(.sans(15, on ? .bold : .regular))
+                .foregroundStyle(Color(on || needsSorting ? Theme.ink : Theme.soft)).lineLimit(1)
+                .padding(.leading, 24).padding(.trailing, 8)
+                .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(RowStyle())
         .focusEffectDisabled()
+        .accessibilityValue(needsSorting ? "Needs sorting" : "")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

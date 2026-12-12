@@ -46,7 +46,7 @@ final class Store {
 
     var current: Note? { selected.flatMap { url in notes.first { $0.url == url } } }
 
-    var untaggedCount: Int { notes.count { $0.tags.isEmpty } }
+    var hasUntagged: Bool { notes.contains { $0.tags.isEmpty } }
 
     /// Lists the notes without tags, so files dropped into the folder can be tagged.
     func showUntagged() {
