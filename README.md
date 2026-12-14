@@ -1,5 +1,7 @@
 # nv
 
+> I built nv for my own use. It has no releases, no support and no roadmap. Fork it freely.
+
 ![nv with the tag panel open](assets/screenshot.png)
 
 nv is a small macOS notes app in the spirit of [Notational Velocity](https://notational.net). It has one window, one search field, and a folder of plain Markdown files. You type, and nv either finds the note or makes it. There are no folders to file into, no titles to fill in and no sync service, so the notes stay ordinary text files that any other app can read.
