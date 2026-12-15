@@ -28,7 +28,7 @@ Notes live in `~/Documents/Notes`, which nv creates on first launch. To use anot
 defaults write local.nv folder ~/path/to/notes
 ```
 
-Notes use OpenMono, which ships with nv. To use another installed monospaced font, give its PostScript name without the weight, then restart nv. nv looks for the `-Regular`, `-SemiBold` and `-Bold` faces and falls back to OpenMono if `-Regular` is missing:
+Notes use OpenMono, which ships with nv. To use another installed monospaced font, give its PostScript name without the weight, then restart nv. nv looks for the `-Regular`, `-SemiBold` (or `-Semibold`) and `-Bold` faces and falls back to OpenMono if `-Regular` is missing:
 
 ```sh
 defaults write local.nv font NordwandMono
