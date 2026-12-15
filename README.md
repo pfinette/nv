@@ -51,7 +51,7 @@ Requires Xcode or the Command Line Tools with Swift 6.
 ```sh
 git clone https://github.com/pfinette/nv.git
 cd nv
-./install.sh              # builds a universal app and installs it
+./install.sh              # builds the app and installs it
 ./install.sh --build-only # stops at .build/bundle.noindex/nv.app
 swift test                # search, frontmatter, styling and rename tests
 ```

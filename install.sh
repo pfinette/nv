@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 
-# Build nv.app (universal: Apple Silicon and Intel) and install it to /Applications/Werkzeuge.
+# Build nv.app and install it to /Applications/Werkzeuge.
 # Pass --build-only to stop after assembling .build/bundle.noindex/nv.app.
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "==> Building the app"
-ARCHS=(--arch arm64 --arch x86_64)
-swift build -c release "${ARCHS[@]}"
+swift build -c release
 
 # Assembled in a .noindex folder, so Spotlight and Alfred don't list a second copy.
 APP=".build/bundle.noindex/nv.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$(swift build -c release "${ARCHS[@]}" --show-bin-path)/nv" "$APP/Contents/MacOS/nv"
+cp "$(swift build -c release --show-bin-path)/nv" "$APP/Contents/MacOS/nv"
 
 if [[ -f assets/icon.png ]]; then
   ICONSET=".build/nv.iconset"
