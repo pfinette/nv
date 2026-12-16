@@ -14,7 +14,7 @@ SwiftUI and AppKit, no dependencies. See README.md for keys and setup.
 - `Theme.swift` — color and font tokens, plus the highlighter
 - `assets/fonts/` — the OpenMono faces nv uses, and their license
 - `assets/screenshot.png` — README shot of a made-up notes folder, taken with `NV_APPEARANCE=light` and `-showTags YES`
-- `assets/icon.svg` — icon source: Phosphor note-pencil on its petrol plate, made with the hardware-ui scripts. `assets/icon.png` is its 1024 px render, which `install.sh` turns into the icns
+- `assets/icon.svg` — icon source: Phosphor note-pencil on its pale coral plate, made with the hardware-ui scripts. `assets/icon.png` is its 1024 px render, which `install.sh` turns into the icns
 
 ## Rules
 
