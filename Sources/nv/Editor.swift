@@ -16,7 +16,7 @@ final class TextView: NSTextView {
     /// Held here because NSTextStorage keeps its delegate weakly.
     var styler: MarkdownStyler?
 
-    static var font: NSFont { Theme.mono(14) }
+    static var font: NSFont { Theme.mono(16) }
     static let inset = NSSize(width: 24, height: 14)
     /// AppKit's own margin on each side of a line.
     private static let padding: CGFloat = 5
@@ -189,9 +189,9 @@ final class MarkdownStyler: NSObject, NSTextStorageDelegate {
     private static let italic = re("(?<![*\\w])\\*([^*\\s][^*\\n]*?)\\*(?![*\\w])|(?<![_\\w])_([^_\\s][^_\\n]*?)_(?![_\\w])")
     private static let link = re("\\[([^\\]\\n]+)\\]\\(([^)\\s]+)\\)")
 
-    /// Heading sizes for levels 1 to 5. Mono runs wide, so the scale stays gentle over the 14 pt body.
-    private static let headingSizes: [CGFloat] = [21, 17.5, 15.5, 14, 14]
-    private static let markSize: CGFloat = 12
+    /// Heading sizes for levels 1 to 5. Mono runs wide, so the scale stays gentle over the 16 pt body.
+    private static let headingSizes: [CGFloat] = [24, 20, 17.5, 16, 16]
+    private static let markSize: CGFloat = 13
 
     private static func re(_ pattern: String, _ options: NSRegularExpression.Options = []) -> NSRegularExpression {
         try! NSRegularExpression(pattern: pattern, options: options)
