@@ -30,20 +30,60 @@ enum Theme {
             ?? .monospacedDigitSystemFont(ofSize: size, weight: weight)
     }
 
-    /// The note font's PostScript name before the weight, read at launch.
-    /// `defaults write local.nv font NordwandMono` picks NordwandMono-Regular and its siblings.
-    /// OpenMono ships in the bundle and stands in when the font is missing.
-    static let monoFamily: String = {
-        let name = UserDefaults.standard.string(forKey: "font") ?? ""
-        return NSFont(name: name + "-Regular", size: 12) == nil ? "OpenMono" : name
-    }()
+    /// The note font family. Settings picks it and `defaults` key `font` keeps it.
+    /// OpenMono ships in the bundle and stands in when the family is missing. Main thread only.
+    nonisolated(unsafe) static var noteFamily = resolve(UserDefaults.standard.string(forKey: "font"))
 
-    /// The note font by PostScript name, so condensed widths never get picked.
-    /// Foundries spell the middle weight SemiBold or Semibold. A missing weight falls back to Regular.
+    /// A family name, or a PostScript name before the weight as older versions stored it (iAWriterMonoV).
+    static func resolve(_ name: String?) -> String {
+        guard let name, !name.isEmpty else { return "OpenMono" }
+        if !uprights(name).isEmpty { return name }
+        return NSFont(name: name + "-Regular", size: 12)?.familyName ?? "OpenMono"
+    }
+
+    /// Font families in ~/Library/Fonts, sorted. macOS's own fonts stay out.
+    static func installedFamilies() -> [String] {
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Fonts")
+        var families = Set<String>()
+        for case let url as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) ?? FileManager.DirectoryEnumerator() {
+            for d in CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? [] {
+                if let family = CTFontDescriptorCopyAttribute(d, kCTFontFamilyNameAttribute) as? String { families.insert(family) }
+            }
+        }
+        return families.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    /// The note font. Faces are picked upright and at normal width, so condensed widths never get picked.
+    /// A missing weight takes the nearest one.
     static func mono(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
-        let faces = weight >= .bold ? ["Bold"] : weight >= .semibold ? ["SemiBold", "Semibold"] : []
-        return (faces + ["Regular"]).lazy.compactMap { NSFont(name: monoFamily + "-" + $0, size: size) }.first
-            ?? .monospacedSystemFont(ofSize: size, weight: weight)
+        let target = weight >= .bold ? 0.4 : weight >= .semibold ? 0.3 : 0
+        let key = "\(noteFamily) \(target)"
+        if faceCache[key] == nil { faceCache[key] = face(noteFamily, target) }
+        return faceCache[key]!.flatMap { NSFont(name: $0, size: size) } ?? .monospacedSystemFont(ofSize: size, weight: weight)
+    }
+
+    nonisolated(unsafe) private static var faceCache: [String: String?] = [:]
+
+    /// Regular, SemiBold and Bold by style name where the family has them, else by nearest weight.
+    private static func face(_ family: String, _ target: Double) -> String? {
+        let faces = uprights(family)
+        let styles = target >= 0.4 ? ["Bold"] : target >= 0.3 ? ["SemiBold", "Semibold"] : ["Regular", "Book", "Roman"]
+        if let named = styles.lazy.compactMap({ s in faces.first { $0.style == s } }).first { return named.name }
+        return faces.min { abs($0.weight - target) < abs($1.weight - target) }?.name
+    }
+
+    private static func uprights(_ family: String) -> [(name: String, style: String, weight: Double)] {
+        let query = CTFontDescriptorCreateWithAttributes([kCTFontFamilyNameAttribute: family] as CFDictionary)
+        let all = CTFontDescriptorCreateMatchingFontDescriptors(query, NSSet(object: kCTFontFamilyNameAttribute)) as? [CTFontDescriptor] ?? []
+        return all.compactMap { d -> (name: String, style: String, weight: Double)? in
+            let traits = CTFontDescriptorCopyAttribute(d, kCTFontTraitsAttribute) as? [CFString: Any] ?? [:]
+            let symbolic = (traits[kCTFontSymbolicTrait] as? NSNumber)?.uint32Value ?? 0
+            let width = (traits[kCTFontWidthTrait] as? NSNumber)?.doubleValue ?? 0
+            guard symbolic & CTFontSymbolicTraits.traitItalic.rawValue == 0, abs(width) < 0.05,
+                  let name = CTFontDescriptorCopyAttribute(d, kCTFontNameAttribute) as? String else { return nil }
+            let style = CTFontDescriptorCopyAttribute(d, kCTFontStyleNameAttribute) as? String ?? ""
+            return (name, style, (traits[kCTFontWeightTrait] as? NSNumber)?.doubleValue ?? 0)
+        }
     }
 
     private static func dyn(_ light: UInt32, _ dark: UInt32) -> NSColor {

@@ -16,14 +16,14 @@ final class TextView: NSTextView {
     /// Held here because NSTextStorage keeps its delegate weakly.
     var styler: MarkdownStyler?
 
-    static let font = Theme.mono(14)
+    static var font: NSFont { Theme.mono(14) }
     static let inset = NSSize(width: 24, height: 14)
     /// AppKit's own margin on each side of a line.
     private static let padding: CGFloat = 5
     /// Where the text starts, so the tags below line up with it.
     static let leading = inset.width + padding + MarkdownStyler.gutter
     /// The widest the text column grows, 64 characters after the gutter.
-    static let measure = ceil(2 * padding + MarkdownStyler.gutter + 64 * ("0" as NSString).size(withAttributes: [.font: font]).width)
+    static var measure: CGFloat { ceil(2 * padding + MarkdownStyler.gutter + 64 * ("0" as NSString).size(withAttributes: [.font: font]).width) }
 
     /// AppKit moves the text sideways when the column is wider than the view allows. Keep it over its tags.
     override var textContainerOrigin: NSPoint { NSPoint(x: Self.inset.width, y: Self.inset.height) }

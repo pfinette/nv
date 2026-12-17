@@ -26,6 +26,6 @@ SwiftUI and AppKit, no dependencies. See README.md for keys and setup.
 - Highlighter yellow marks matched letters and nothing else.
 - Tagging sends note text to Anthropic. Notes tagged `private` are never sent, and the bulk command asks first. Keep both.
 - Test UI against a copy of the notes: `open .build/bundle.noindex/nv.app --args -folder /path/to/copy`. `NV_APPEARANCE=light|dark` pins the theme.
-- Note text is OpenMono, 64 characters wide (`TextView.measure`). It ships in the app from `assets/fonts` (OFL).
+- Note text is OpenMono by default, 64 characters wide (`TextView.measure`). It ships in the app from `assets/fonts` (OFL). Settings (⌘,) switches it to any family in `~/Library/Fonts`. `defaults` key `font` holds the family name.
 - Everything around the note follows the hardware-ui quiet form: Akkurat in sentence case, warm greys, space instead of lines. Akkurat is a paid font, so it never goes into the repo, and Macs without it get the system font. The tag panel and buttons copy Dodo's. The panel shows no counts. Untagged sits last, with a dot in the margin while it holds something, and shows only then or while it is open. It stays in view when the tags scroll. Every panel has a button that opens it.
 - The editor shows only the text after the frontmatter. `Note` splits head and body once, on read, so typed text never turns into frontmatter. Tags are edited in the footer.

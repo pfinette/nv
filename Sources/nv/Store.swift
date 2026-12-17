@@ -30,6 +30,13 @@ final class Store {
     var showTags = UserDefaults.standard.bool(forKey: "showTags") {
         didSet { UserDefaults.standard.set(showTags, forKey: "showTags") }
     }
+    /// The note font family, picked in Settings. The editor rebuilds when it changes.
+    var noteFont = Theme.noteFamily {
+        didSet {
+            Theme.noteFamily = noteFont
+            if noteFont == "OpenMono" { UserDefaults.standard.removeObject(forKey: "font") } else { UserDefaults.standard.set(noteFont, forKey: "font") }
+        }
+    }
     /// Bumped to move focus. The views watch them.
     var focusSearch = 0
     var focusEditor = (tick: 0, atEnd: false)

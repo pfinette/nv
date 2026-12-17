@@ -9,6 +9,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var window: NSWindow!
     private var hotKey: EventHotKeyRef?
+    private var settings: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // NV_APPEARANCE=dark|light pins the appearance, for screenshots.
@@ -109,6 +110,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         Store.shared.rename(note.url, to: field.stringValue)
     }
 
+    @objc private func showSettings(_ sender: Any?) {
+        if settings == nil {
+            let host = NSHostingView(rootView: SettingsView())
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            w.title = "Settings"
+            w.backgroundColor = Theme.body
+            w.isReleasedWhenClosed = false
+            w.contentView = host
+            w.center()
+            settings = w
+        }
+        settings?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
     @objc private func trash(_ sender: Any?) {
         Store.shared.trashSelected()
     }
@@ -140,6 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let main = NSMenu()
 
         let app = NSMenu()
+        app.addItem(item("Settings…", #selector(showSettings(_:)), ","))
+        app.addItem(.separator())
         app.addItem(withTitle: "Hide nv", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
         app.addItem(withTitle: "Quit nv", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")

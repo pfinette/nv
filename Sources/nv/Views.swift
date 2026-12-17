@@ -22,7 +22,7 @@ struct RootView: View {
                     ResultList().frame(width: 292)
                     VStack(spacing: 0) {
                         if let note = store.current {
-                            NoteEditor(note: note, focus: store.focusEditor)
+                            NoteEditor(note: note, focus: store.focusEditor).id(store.noteFont)
                         } else {
                             empty
                         }
@@ -388,5 +388,29 @@ struct SearchField: NSViewRepresentable {
                 return true
             }
         }
+    }
+}
+
+/// Settings: the note font, from the families in ~/Library/Fonts.
+struct SettingsView: View {
+    @Bindable var store = Store.shared
+    private let families = Theme.installedFamilies()
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("Note font").ink()
+            Picker("Note font", selection: $store.noteFont) {
+                ForEach(choices, id: \.self) { Text($0).tag($0) }
+            }
+            .labelsHidden()
+            .frame(width: 220)
+        }
+        .padding(24)
+        .background(Color(Theme.body))
+    }
+
+    /// OpenMono first. A family set by hand stays listed even when it lives elsewhere.
+    private var choices: [String] {
+        ["OpenMono"] + (families.contains(store.noteFont) || store.noteFont == "OpenMono" ? families : [store.noteFont] + families)
     }
 }

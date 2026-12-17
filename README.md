@@ -28,13 +28,7 @@ Notes live in `~/Documents/Notes`, which nv creates on first launch. To use anot
 defaults write local.nv folder ~/path/to/notes
 ```
 
-Notes use OpenMono, which ships with nv. To use another installed monospaced font, give its PostScript name without the weight, then restart nv. nv looks for the `-Regular`, `-SemiBold` (or `-Semibold`) and `-Bold` faces and falls back to OpenMono if `-Regular` is missing:
-
-```sh
-defaults write local.nv font NordwandMono
-```
-
-`defaults delete local.nv font` goes back to OpenMono.
+Notes use OpenMono, which ships with nv. Settings (⌘,) picks another font from the ones in `~/Library/Fonts`, and the note switches at once. A family nv can't find falls back to OpenMono.
 
 Tagging needs an Anthropic API key in the Keychain. This prompts for the key, so it never lands in your shell history:
 
