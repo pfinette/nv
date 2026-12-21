@@ -7,7 +7,7 @@ import Security
 
 @MainActor
 enum Tagger {
-    static let model = "claude-opus-5-5"
+    static let model = "claude-opus-5-6"
     private static var running = false
 
     /// The tags Claude starts from. A tag added by hand to any note joins them.
@@ -113,7 +113,11 @@ enum Tagger {
             let message = (json["error"] as? [String: Any])?["message"] as? String
             throw APIError(errorDescription: message ?? "HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)")
         }
-        if json["stop_reason"] as? String == "refusal" { return [] }
+        switch json["stop_reason"] as? String {
+        case "refusal": return []
+        case "schema_enforcement_failed": throw APIError(errorDescription: "Claude's answer didn't match the tag format, try again")
+        default: break
+        }
         let blocks = json["content"] as? [[String: Any]] ?? []
         guard let text = blocks.first(where: { $0["type"] as? String == "text" })?["text"] as? String,
               let answer = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
