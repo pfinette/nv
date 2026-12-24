@@ -18,7 +18,6 @@ struct Note: Identifiable {
     let foldedBody: [UInt32]
 
     var id: URL { url }
-    var isPrivate: Bool { tags.contains("private") }
 
     /// A note read from disk. Only here is the text split into frontmatter and body.
     init(url: URL, text: String, modified: Date) {

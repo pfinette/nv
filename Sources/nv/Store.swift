@@ -13,7 +13,7 @@ final class Store {
     private(set) var notes: [Note] = []
     private(set) var hits: [Hit] = []
     var selected: URL? {
-        didSet { if oldValue != selected, let old = oldValue { left(old) } }
+        didSet { if oldValue != nil, oldValue != selected { saveAll() } }
     }
     var query = "" {
         didSet {
@@ -24,7 +24,7 @@ final class Store {
             selected = hits.first?.id
         }
     }
-    /// Status words for the footer: tagging progress or the last error.
+    /// Status words for the footer: the last error.
     var status: String?
     /// The tag panel, hidden until ⌥⌘S shows it.
     var showTags = UserDefaults.standard.bool(forKey: "showTags") {
@@ -44,8 +44,6 @@ final class Store {
 
     /// Edited and not yet written.
     private var dirty: Set<URL> = []
-    /// Edited this session, so worth tagging when left.
-    private var edited: Set<URL> = []
     private var saveTask: Task<Void, Never>?
     /// The query `hits` answers for the current notes, or nil once the notes changed.
     private var searched: String?
@@ -133,7 +131,6 @@ final class Store {
         notes[i] = n
         searched = nil
         dirty.insert(url)
-        edited.insert(url)
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
@@ -203,7 +200,6 @@ final class Store {
             status = "Couldn't rename \(note.title): \(error.localizedDescription)"
             return
         }
-        if edited.remove(url) != nil { edited.insert(new) }
         scan()
         open(new)
     }
@@ -237,13 +233,5 @@ final class Store {
         guard !hits.isEmpty else { return }
         let i = hits.firstIndex { $0.id == selected } ?? -step
         selected = hits[max(0, min(hits.count - 1, i + step))].id
-    }
-
-    /// Leaving a note saves it, and tags it if it was edited and has no tags yet.
-    private func left(_ url: URL) {
-        saveAll()
-        guard edited.contains(url), let n = notes.first(where: { $0.url == url }), n.tags.isEmpty, !n.text.isEmpty else { return }
-        edited.remove(url)
-        Task { await Tagger.tag(url) }
     }
 }

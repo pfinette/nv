@@ -148,10 +148,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         Store.shared.showUntagged()
     }
 
-    @objc private func tagAll(_ sender: Any?) {
-        Task { await Tagger.tagAll() }
-    }
-
     private func installMenu() {
         let main = NSMenu()
 
@@ -169,7 +165,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         note.addItem(item("Rename…", #selector(rename(_:)), "r"))
         note.addItem(.separator())
         note.addItem(item("Edit Tags", #selector(editTags(_:)), "t"))
-        note.addItem(item("Tag Untagged Notes…", #selector(tagAll(_:)), "t", [.command, .shift]))
         note.addItem(.separator())
         note.addItem(item("Move to Trash", #selector(trash(_:)), "\u{8}", [.command, .shift]))
         note.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")

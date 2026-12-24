@@ -148,17 +148,6 @@ final class RenameTests: XCTestCase {
     }
 }
 
-final class TaggerTests: XCTestCase {
-    func testVocabularyAddsTagsInUseAndNeverPrivate() {
-        let n = Note(url: URL(fileURLWithPath: "/tmp/a.md"), text: "---\ntags: [private, bouldering]\n---\nx", modified: Date())
-        let v = Tagger.vocabulary([n])
-        XCTAssertTrue(v.contains("bouldering"))
-        XCTAssertTrue(v.contains("travel"))
-        XCTAssertFalse(v.contains("private"))
-    }
-}
-
-
 final class StylerTests: XCTestCase {
     /// Restyling only the edited lines must leave the text styled as a full restyle would.
     @MainActor func testEditedLinesMatchAFullRestyle() {

@@ -14,7 +14,6 @@ nv is a small macOS notes app in the spirit of [Notational Velocity](https://not
 - **Markdown.** Headings, bold, italic, inline code, links, lists, quotes and tables are styled as you write. ⌘B, ⌘I and ⌘K wrap the selection, and ⌘-click opens a link. ↩ continues a list or quote and ends it on an empty item. ⇥ and ⇧⇥ nest a list item.
 - **Tags.** Tags live in the file's frontmatter as `tags: [a, b]`. The editor hides the frontmatter. The note's tags sit under it, and you click there to edit them. `#tag` in the search field filters by tag, and so does the tag panel (the Tags button or ⌥⌘S). ⌘U lists the notes without tags (`#untagged`), such as files copied into the folder, and ⌘T jumps to the tag field.
 - **Rename and trash.** ⌘R renames the note's file and its `# Title` line. ⇧⌘⌫ moves the note to the Trash.
-- **Claude tagging (optional).** Note ▸ Tag Untagged Notes… (⇧⌘T) has Claude tag every note without tags, picking from the tags you already use. A note you edit gets tagged when you leave it. Notes tagged `private` are never sent.
 
 ## Install
 
@@ -29,14 +28,6 @@ defaults write local.nv folder ~/path/to/notes
 ```
 
 Notes use OpenMono, which ships with nv. Settings (⌘,) picks another font from the ones in `~/Library/Fonts`, and the note switches at once. A family nv can't find falls back to OpenMono.
-
-Tagging needs an Anthropic API key in the Keychain. This prompts for the key, so it never lands in your shell history:
-
-```sh
-security add-generic-password -U -s local.nv -a anthropic -w
-```
-
-macOS asks once whether nv may read it. Choose Always Allow. Without a key everything else works, and tagging reports that the key is missing. Tagging sends each note's title and text to Anthropic's API.
 
 ## Build
 
