@@ -47,7 +47,6 @@ struct NoteEditor: NSViewRepresentable {
         let tv = TextView(usingTextLayoutManager: false)
         tv.setUp(font: TextView.font, scrolls: true)
         tv.textContainerInset = TextView.inset
-        tv.insertionPointColor = Theme.ink
         let styler = MarkdownStyler(TextView.look)
         styler.textView = tv
         tv.styler = styler

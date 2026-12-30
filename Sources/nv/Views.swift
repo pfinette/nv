@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TextKit
 
 // An optional tag panel, then the search field with the results and the note under it.
 // The note has its tags and the status below it.
@@ -282,7 +283,7 @@ struct TagField: View {
         TextField("Tags", text: $text, prompt: Text(""))
             .textFieldStyle(.plain)
             .foregroundStyle(Color(focused ? Theme.ink : Theme.soft))
-            .tint(Color(Theme.ink))
+            .tint(Color(.caret))
             .overlay(alignment: .leading) {
                 if text.isEmpty { Text("Add tags").foregroundStyle(Color(Theme.soft)).allowsHitTesting(false).accessibilityHidden(true) }
             }
@@ -353,7 +354,7 @@ struct SearchField: NSViewRepresentable {
         final class Cell: NSTextFieldCell {
             override func setUpFieldEditorAttributes(_ text: NSText) -> NSText {
                 let editor = super.setUpFieldEditorAttributes(text)
-                (editor as? NSTextView)?.insertionPointColor = Theme.ink
+                (editor as? NSTextView)?.insertionPointColor = .caret
                 return editor
             }
         }
