@@ -11,7 +11,8 @@ nv is a small macOS notes app in the spirit of [Notational Velocity](https://not
 - **Search or create.** Type to search every note. Titles match fuzzily, so `clm gear` finds "Climbing Gear", and text matches by word start. ↩ opens the selected note, or creates one titled with what you typed when nothing matches. ⌘↩ always creates.
 - **Keyboard first.** ↑ ↓ move through results. Esc goes from the note back to the search field, and clears it there. ⌥Space shows or hides nv from anywhere.
 - **Plain files.** The filename is the title. nv reads `.md` and `.txt` files in the folder and its subfolders, saves as you type, and picks up changes that other apps, scripts or sync make.
-- **Markdown.** Headings, bold, italic, inline code, links, lists, quotes and tables are styled as you write. ⌘B, ⌘I and ⌘K wrap the selection, and ⌘-click opens a link. ↩ continues a list or quote and ends it on an empty item. ⇥ and ⇧⇥ nest a list item.
+- **View → Clean Markdown** hides the marks around bold, italic, inline code and highlights until the caret enters the text. The file keeps every mark.
+- **Markdown.** Headings, bold, italic, inline code, links, lists, quotes and tables are styled as you write. ⌘B and ⌘I wrap the selection. ⌘K creates or edits a link, and ⌘-click opens a link. ↩ continues a list or quote and ends it on an empty item. ⇥ and ⇧⇥ nest a list item.
 - **Tags.** Tags live in the file's frontmatter as `tags: [a, b]`. The editor hides the frontmatter. The note's tags sit under it, and you click there to edit them. `#tag` in the search field filters by tag, and so does the tag panel (the Tags button or ⌥⌘S). ⌘U lists the notes without tags (`#untagged`), such as files copied into the folder, and ⌘T jumps to the tag field.
 - **Rename and trash.** ⌘R renames the note's file and its `# Title` line. ⇧⌘⌫ moves the note to the Trash.
 

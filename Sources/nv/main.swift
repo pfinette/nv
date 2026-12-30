@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import SwiftUI
+import TextKit
 
 // nv: notes in the spirit of Notational Velocity. Type to search every note, ↩ to open the top
 // match or create a note with that title. ⌥Space brings nv up from anywhere.
@@ -189,6 +190,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         main.addItem(withTitle: "Format", action: nil, keyEquivalent: "").submenu = format
 
         let view = NSMenu(title: "View")
+        CleanMarkdown.addToggle(to: view)
+        view.addItem(.separator())
         view.addItem(item("Show Tags", #selector(toggleTags(_:)), "s", [.command, .option]))
         view.addItem(item("Untagged Notes", #selector(showUntagged(_:)), "u"))
         main.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = view
