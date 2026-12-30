@@ -1,3 +1,4 @@
+import TextKit
 import XCTest
 @testable import nv
 
@@ -149,35 +150,10 @@ final class RenameTests: XCTestCase {
 }
 
 final class StylerTests: XCTestCase {
-    /// Restyling only the edited lines must leave the text styled as a full restyle would.
-    @MainActor func testEditedLinesMatchAFullRestyle() {
-        let start = "---\ntags: [a]\n---\n# Title\n\nBody with `code` and **bold**.\n\n## Next\n- item\n"
-        let edits: [(NSRange, String)] = [
-            (NSRange(location: 4, length: 0), "x"),     // inside the frontmatter
-            (NSRange(location: 15, length: 3), ""),     // the closing dashes
-            (NSRange(location: 21, length: 0), "#"),    // a heading level
-            (NSRange(location: 45, length: 0), "\n# New\n"),
-            (NSRange(location: 26, length: 0), "\n"),   // Return after the title
-            (NSRange(location: 0, length: 4), ""),      // the opening dashes
-        ]
-        let live = NSTextStorage(string: start)
-        let styler = MarkdownStyler(baseFont: Theme.sans(15))
-        live.delegate = styler
-        live.replaceCharacters(in: NSRange(location: 0, length: live.length), with: start)
-        for (r, s) in edits {
-            live.replaceCharacters(in: r, with: s)
-            let fresh = NSTextStorage(string: live.string)
-            let check = MarkdownStyler(baseFont: Theme.sans(15))
-            fresh.delegate = check
-            fresh.replaceCharacters(in: NSRange(location: 0, length: fresh.length), with: live.string)
-            XCTAssertTrue(live.isEqual(to: fresh), "after replacing \(r) with \(s.debugDescription)")
-        }
-    }
-
     @MainActor func testBlankLineKeepsBodyHeightAfterHeading() {
         let tv = TextView(usingTextLayoutManager: false)
         tv.frame = NSRect(x: 0, y: 0, width: 700, height: 500)
-        let styler = MarkdownStyler(baseFont: TextView.font)
+        let styler = MarkdownStyler(TextView.look)
         styler.textView = tv
         tv.styler = styler
         tv.textStorage?.delegate = styler
@@ -222,7 +198,7 @@ final class StylerTests: XCTestCase {
     @MainActor func testHeadingTextLinesUpWithBody() {
         let text = "Body\n# One\n## Two\n### Three\n#### Four\n##### Five\n"
         let storage = NSTextStorage(string: text)
-        let styler = MarkdownStyler(baseFont: Theme.sans(15))
+        let styler = MarkdownStyler(TextView.look)
         storage.delegate = styler
         storage.replaceCharacters(in: NSRange(location: 0, length: storage.length), with: text)
         let lm = NSLayoutManager()

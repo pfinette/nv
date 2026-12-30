@@ -49,4 +49,4 @@ nv owes its idea, its name and its single search field to Zachary Schneirov's [N
 
 ## License
 
-MIT. No dependencies beyond Apple's frameworks. The bundled OpenMono font is under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
+MIT. No dependencies beyond Apple's frameworks and [TextKit](https://github.com/pfinette/textkit), the text editor my Mac apps share (MIT). The bundled OpenMono font is under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).

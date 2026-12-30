@@ -5,8 +5,9 @@ import PackageDescription
 let package = Package(
     name: "nv",
     platforms: [.macOS(.v15)],
+    dependencies: [.package(url: "https://github.com/pfinette/textkit", exact: "2026.12.30")],
     targets: [
-        .executableTarget(name: "nv", path: "Sources/nv"),
+        .executableTarget(name: "nv", dependencies: [.product(name: "TextKit", package: "textkit")], path: "Sources/nv"),
         .testTarget(name: "nvTests", dependencies: ["nv"], path: "Tests"),
     ]
 )
